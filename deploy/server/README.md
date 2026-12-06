@@ -109,6 +109,9 @@ scp lp.tar.gz root@101.201.208.223:/opt/apps/
 cd /opt/apps && tar -xzf lp.tar.gz && rm lp.tar.gz
 ```
 
+> 打出来的 `*.tar.gz` 是构建产物，**不要提交回仓库**（已在 `.gitignore` 里拦截 `deploy/packages/` 和 `*.tar.gz`）。
+> 需要现成包时从 Release 下载：<https://github.com/black-white-worker/learnhub/releases/tag/deploy-packages-2026-12>（lp / hp / vn 三个）。
+
 **C. 已有旧服务器**：`rsync -av --exclude node_modules --exclude target root@旧IP:/opt/apps/xxx/ /opt/apps/xxx/`
 
 > 注意：本机 `.env`（含真实密码）不要跟着上传；服务器上用 `.env.prod`。
