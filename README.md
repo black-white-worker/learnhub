@@ -21,6 +21,22 @@
 
 ---
 
+## 界面预览
+
+**首页**：课程搜索 + 在线课程卡片，封面走 MinIO 预签名直链（私有桶也能正常显示，不会裂图）。
+
+![首页](docs/screenshots/home.png)
+
+**AI 答疑**：只依据已入库的课程资料作答，没检索到会直说、不编造；答案按 Markdown 渲染并带引用编号。
+
+![AI 答疑](docs/screenshots/ai-chat.png)
+
+**AI 出题**：按知识点生成带解析、带依据的中文专业题，勾选后一键投放作业或考试。
+
+![AI 出题](docs/screenshots/ai-generate.png)
+
+---
+
 ## 功能模块（与当前 main 分支一致）
 
 | 模块 | 能力 | 关键实现 |
@@ -29,14 +45,18 @@
 | 学习页 | 视频播放、断点续播、真实观看时长、视频笔记 | `video_progress`、V13 `video_notes`、`CourseWatchView` |
 | 班级中心 | 建班、邀请码加入、成员管理、绑定 / 解绑课程、管理员班级视图 | `internal/app/class`、V5 / V8；删班级联清理 |
 | 教学互动 | 公告（已读 / 未读统计、发布推送）、讨论区、5 分钟限时签到 | V7 / V9 / V10 / V17 |
-| 作业 | 客观题自动判分、附件提交、逐份批阅（SpeedGrader）、AI 初评 | V11 `assignment_questions`、V25 `assignment_ai_grades`、V26 `submission_question_scores` |
-| 考试中心 | 出题 / 草稿 / 交卷 / 客观题判分 / 主观题手批 / AI 初评 / 自动收卷 | `internal/app/exam`、V15 / V18 / V19 / V20 |
+| 作业 | **与考试共用一套三栏出题器**；客观题自动判分、附件提交、逐份批阅（SpeedGrader）、AI 初评 | V11 `assignment_questions`、V25 `assignment_ai_grades`、V26 `submission_question_scores` |
+| 考试中心 | **三栏出题器（与作业共用）** / 草稿 / 交卷 / 客观题判分 / 主观题手批 / AI 初评 / 自动收卷 | `internal/app/exam`、V15 / V18 / V19 / V20 |
 | 成绩册 | 作业 / 考试 / 签到 / 视频四类得分率加权，CSV 导出 | `internal/domain/gradebook`、V12 / V20 |
 | 通知中心 | 站内通知、未读计数、全部已读、WebSocket 实时推送、渠道偏好 | V16 `notifications`、V23 `notification_prefs`、`platform/ws` |
-| AI 能力 | 答疑 RAG（SSE）、按知识点出题、作业 / 考试异步初评、会话历史、知识库覆盖度 | `ai-service`；Go 侧 `/api/ai/*` 反向代理白名单 |
+| AI 能力 | 答疑 RAG（SSE）、按知识点出题（结果可直接投放作业 / 考试）、作业 / 考试异步初评、会话历史、知识库覆盖度 | `ai-service`；Go 侧 `/api/ai/*` 反向代理白名单 |
 | 个人中心 | 资料 / 改密、我的作业、我的考试、站内消息、通知偏好 | `ProfileView`、`/api/my/*`、`/api/notifications` |
 | 管理后台 | 用户（增删改 / 重置密码 / 角色）、课程、班级 | `/admin/users`、`/admin/courses`、`/admin/classes` |
 | 工程与压测 | Docker 全栈、Flyway、CI、Node 发压器与压测报告 | `docker-compose*.yml`、`.github/workflows/ci.yml`、`load-test/` |
+
+**课堂签到**：老师发起后生成一次性签到码，学生在窗口期内输入；右侧实时显示已签 / 未签人数，历史场次可按班级回看。
+
+![班级签到](docs/screenshots/class-signin.png)
 
 ---
 
@@ -113,7 +133,7 @@ frontend/
   src/utils/               # 课程创建流程、通知 WebSocket、出题进度
   src/views/               # 页面（含 SpeedGraderView、AiChatView、AiGenerateView、admin/*）
   src/components/class/    # 班级页签（作业/成绩/签到/公告/讨论）
-  tests/                   # node --test 纯逻辑单测（20 个测试文件）
+  tests/                   # node --test 纯逻辑单测（21 个测试文件）
 ai-service/                # AI 子服务：答疑 RAG / 出题 / 异步批改 / MongoDB 知识库
   app/api/                 # chat / generate / grade / session / kb
   app/graph/               # LangGraph 4 节点：rewrite→retrieve→prompt→llm
@@ -121,6 +141,7 @@ ai-service/                # AI 子服务：答疑 RAG / 出题 / 异步批改 /
   app/tasks/               # worker / grade_worker / grade_store
   tests/                   # pytest（不打外网、不连真实 Mongo/Redis）
 docs/                      # 架构、微服务拆分、性能说明、结构说明
+docs/screenshots/          # README 引用的界面截图
 deploy/                    # 服务器部署手册、nginx 配置、初始化脚本（尚未上线使用）
 load-test/                 # Node 发压器 + 场景配置 + 原始结果（2026-11-09 / 2026-11-15）
 load-test-report/          # 历史压测综合报告
@@ -221,6 +242,14 @@ AI 答疑的知识库清单不包含笔记内容。
 
 ## 作业与考试
 
+### 出题器：作业和考试共用一套
+
+作业没有单独的出题表单：新建作业只填标题 / 说明 / 截止时间 / 总分，创建后直接进入三栏出题器，
+和考试完全一致 —— 左侧题型、中间题目卡、右侧整卷设置，改动自动保存，支持上下移 / 拖拽排序、复制、必答开关、逐题分值。
+老师端入口：作业卡片「出题 / 查看」，详情页顶部「逐份批阅」和「AI 出题」。
+
+![三栏出题器](docs/screenshots/exam-question-editor.png)
+
 作业侧：
 
 - 客观题（单选 / 多选 / 填空，以及附件 / 简答以外的题型）在 `assignment_questions`（V11），
@@ -268,7 +297,8 @@ AI 是独立服务，Go 只做鉴权后转发，不承载模型逻辑。四块�
    Chroma 向量 + MongoDB 中文 bigram 词法 RRF 融合，带引用溯源；
 2. **AI 出题**：`POST /api/ai/generate`。默认按知识点检索简体中文权威资料作依据，
    四层随机化（命题蓝图 / 采样抖动 / 三层去重 / 后处理），支持 `Accept: text/event-stream` 阶段进度流；
-   可选英文通识题库只用于课堂热身；
+   可选英文通识题库只用于课堂热身。生成后勾选题目即可**直接投放作业或考试**（同一页面切换目标），
+   作业详情 / 考试详情里的「AI 出题」入口会自动带上班级和目标 id；
 3. **异步批改**：`POST /api/ai/grade` **不在浏览器代理白名单里**，载荷由 Go 从数据库组装，
    `ai-worker` 消费 Redis 队列，回写"建议分"；
 4. **会话与知识库**：`GET /api/ai/session/history`、`DELETE /api/ai/session`、
