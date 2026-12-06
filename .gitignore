@@ -56,6 +56,15 @@ __pycache__/
 .buildcheck/
 .gocache/
 
+# ===== 构建产物 / 部署包：走 Release 或对象存储，绝不入库 =====
+# deploy/packages/ 里是 20MB 级的整包（含 node_modules、dist），
+# 曾把 Git 仓库撑到 24MB+；现在统一发到 GitHub Release：
+# https://github.com/black-white-worker/learnhub/releases/tag/deploy-packages-2026-12
+deploy/packages/
+*.tar.gz
+*.tgz
+*.tar
+
 # ===== 个人笔记 / AI 工具缓存 =====
 .workbuddy/
 
